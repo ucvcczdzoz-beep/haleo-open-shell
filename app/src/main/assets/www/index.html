@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HALEO STUDIO — Android SDK &amp; Web-to-APK Builder</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            haleo: {
+              bg: '#09090f',
+              surface: '#11111b',
+              card: '#161624',
+              border: '#25253a',
+              accent: '#6c5ce7',
+              accent2: '#7c6cf6',
+              glow: '#8b5cf6',
+              cyan: '#22d3ee'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html:not(.dark) {
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(108, 92, 231, 0.20), transparent 55%),
+        radial-gradient(ellipse 60% 45% at 90% 5%, rgba(34, 211, 238, 0.12), transparent 50%),
+        #09090f;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    html:not(.dark) body {
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(108, 92, 231, 0.12), transparent 55%),
+        radial-gradient(ellipse 60% 45% at 90% 5%, rgba(34, 211, 238, 0.08), transparent 50%),
+        #f4f5fb;
+      color: #0f172a;
+    }
+    .glass {
+      background: rgba(17, 17, 27, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    html:not(.dark) .glass {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .panel {
+      background: rgba(22, 22, 36, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    html:not(.dark) .panel {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.09);
+    }
+    .neon-ring {
+      box-shadow: 0 0 0 1px rgba(124, 108, 246, 0.65), 0 0 24px rgba(108, 92, 231, 0.25);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6c5ce7 0%, #8b5cf6 55%, #6366f1 100%);
+      box-shadow: 0 8px 24px rgba(108, 92, 231, 0.35);
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 12px 28px rgba(108, 92, 231, 0.45); }
+    .btn-primary:active { transform: translateY(0); }
+    .toggle-track {
+      width: 44px; height: 24px; border-radius: 999px;
+      background: #2a2a42; position: relative; transition: background .2s ease;
+      flex-shrink: 0; cursor: pointer;
+    }
+    html:not(.dark) .toggle-track { background: #cbd5e1; }
+    .toggle-track.on { background: linear-gradient(135deg, #6c5ce7, #8b5cf6); }
+    .toggle-thumb {
+      width: 18px; height: 18px; border-radius: 999px; background: #fff;
+      position: absolute; top: 3px; left: 3px; transition: transform .2s cubic-bezier(.22,1,.36,1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .toggle-track.on .toggle-thumb { transform: translateX(20px); }
+    .phone-frame {
+      width: 300px;
+      max-width: 100%;
+      aspect-ratio: 9 / 19.2;
+      border-radius: 38px;
+      padding: 10px;
+      background: linear-gradient(145deg, #27273d, #0f0f19);
+      box-shadow: 0 30px 70px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.08);
+      transition: all .35s cubic-bezier(.22,1,.36,1);
+    }
+    .phone-frame.landscape {
+      width: 420px;
+      aspect-ratio: 19 / 9.2;
+      border-radius: 28px;
+    }
+    .phone-screen {
+      width: 100%; height: 100%;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #0d0d16;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .phone-frame.landscape .phone-screen { border-radius: 20px; }
+    .code-area::-webkit-scrollbar, .scroll-slim::-webkit-scrollbar { width: 6px; height: 6px; }
+    .code-area::-webkit-scrollbar-thumb, .scroll-slim::-webkit-scrollbar-thumb {
+      background: rgba(124, 108, 246, 0.35); border-radius: 999px;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .spin-slow { animation: spinSlow 1.1s linear infinite; }
+    @keyframes pulseSoft { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .65; transform: scale(.96); } }
+    .pulse-soft { animation: pulseSoft 1.8s ease-in-out infinite; }
+    .section-bar {
+      width: 4px; height: 18px; border-radius: 999px;
+      background: linear-gradient(180deg, #8b5cf6, #22d3ee);
+      display: inline-block; flex-shrink: 0;
+    }
+    .toast-enter { animation: toastIn .25s ease forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .mode-card {
+      transition: all .18s ease;
+    }
+    .mode-card:hover { transform: translateY(-2px); border-color: rgba(124, 108, 246, 0.55); }
+    .mode-card.active {
+      background: rgba(108, 92, 231, 0.22);
+      border-color: #7c6cf6;
+      box-shadow: 0 0 0 1px rgba(124, 108, 246, 0.5), 0 8px 22px rgba(108, 92, 231, 0.2);
+    }
+    html:not(.dark) .mode-card.active {
+      background: rgba(108, 92, 231, 0.12);
+    }
+    .perm-card {
+      transition: all .15s ease;
+      cursor: pointer;
+    }
+    .perm-card.active {
+      background: rgba(108, 92, 231, 0.20);
+      border-color: #7c6cf6;
+    }
+    html:not(.dark) .perm-card.active {
+      background: rgba(108, 92, 231, 0.10);
+    }
+    .step-btn { transition: all .2s ease; }
+  </style>
+</head>
+<body class="antialiased selection:bg-violet-500/40 selection:text-white">
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 via-indigo-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-violet-600/30 flex-shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 19L12 3l7 16"/><path d="M8.5 13h7"/><circle cx="12" cy="18" r="1.2" fill="white" stroke="none"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold tracking-tight text-sm sm:text-base leading-none truncate">HALEO STUDIO</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+              SDK 35 • AGP 8.7
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Android SDK Web-to-APK Build Engine</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <button id="btnRunPreview" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 transition" title="Chạy xem trước trực tiếp">
+          <i data-lucide="play" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span class="hidden md:inline">Xem trước</span>
+        </button>
+        <button id="btnImportCfg" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 transition" title="Nhập cấu hình JSON">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden lg:inline">Nhập</span>
+        </button>
+        <input id="inputImportCfg" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnExportCfg" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 transition" title="Lưu cấu hình JSON">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span class="hidden lg:inline">Lưu JSON</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-[11px] font-bold text-violet-300">
+          <i data-lucide="zap" class="w-3 h-3 text-cyan-300"></i>
+          <span>PRO</span>
+        </div>
+        <button id="btnTheme" class="w-9 h-9 rounded-xl flex items-center justify-center bg-white/5 hover:bg-white/10 border border-white/10 transition" title="Đổi giao diện Sáng/Tối">
+          <i data-lucide="sun" id="themeIcon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5-STEP WIZARD STEPPER -->
+  <nav class="glass border-b border-white/5">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3">
+      <div id="stepper" class="flex items-center justify-between gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-[1440px] mx-auto px-3 sm:px-5 py-5 pb-28">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- LEFT: STEP CONTENT -->
+      <section class="lg:col-span-7 xl:col-span-8 space-y-5 min-w-0">
+        <div id="stepContainer" class="space-y-5"></div>
+      </section>
+
+      <!-- RIGHT: LIVE ANDROID DEVICE PREVIEW -->
+      <aside id="previewAside" class="hidden lg:flex lg:col-span-5 xl:col-span-4 flex-col items-center sticky top-24 gap-4">
+        <div class="w-full panel rounded-2xl p-4 flex flex-col items-center gap-3">
+          <div class="w-full flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-xs font-semibold tracking-wide uppercase text-slate-400">Android Live Preview</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnReplaySplash" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-1 transition" title="Phát lại màn hình chờ">
+                <i data-lucide="rotate-ccw" class="w-3 h-3 text-violet-400"></i>
+                Splash
+              </button>
+              <button id="btnTogglePinTest" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-1 transition" title="Kiểm thử Khóa PIN">
+                <i data-lucide="lock" class="w-3 h-3 text-cyan-400"></i>
+                PIN
+              </button>
+            </div>
+          </div>
+
+          <!-- Phone Mockup -->
+          <div id="phoneFrame" class="phone-frame">
+            <div class="phone-screen" id="phoneScreen">
+              <!-- Status Bar -->
+              <div id="pvStatusBar" class="h-7 px-4 flex items-center justify-between text-[10px] font-semibold bg-[#0f0f1a] text-white flex-shrink-0 relative z-20">
+                <span>19:04</span>
+                <div class="w-16 h-3.5 rounded-full bg-black/70 mx-auto"></div>
+                <div class="flex items-center gap-1">
+                  <i data-lucide="wifi" class="w-2.5 h-2.5"></i>
+                  <span>98%</span>
+                </div>
+              </div>
+
+              <!-- Optional Top App Bar -->
+              <div id="pvTopBar" class="h-10 px-3 flex items-center justify-between bg-[#1b1b2e] border-b border-white/10 text-white text-xs font-semibold flex-shrink-0 z-10">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="menu" class="w-3.5 h-3.5 text-slate-300 flex-shrink-0"></i>
+                  <span id="pvTopBarTitle" class="truncate">HALEO App</span>
+                </div>
+                <i data-lucide="refresh-cw" class="w-3 h-3 text-slate-300 flex-shrink-0"></i>
+              </div>
+
+              <!-- App Content Area -->
+              <div id="pvContent" class="flex-1 relative bg-[#0c0c14] overflow-hidden">
+                <iframe id="pvIframe" sandbox="allow-scripts" class="w-full h-full border-0 bg-white"></iframe>
+
+                <!-- Splash Overlay -->
+                <div id="pvSplash" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-4 transition-opacity duration-500">
+                  <div id="pvSplashBg" class="absolute inset-0 bg-[#12121f]"></div>
+                  <div class="relative z-10 flex flex-col items-center gap-3 w-full">
+                    <div id="pvSplashIcon" class="w-20 h-20 rounded-2xl overflow-hidden shadow-2xl border border-white/15 flex items-center justify-center text-3xl font-extrabold"></div>
+                    <div id="pvSplashNameWrap" class="w-full flex justify-center">
+                      <span id="pvSplashName" class="text-sm font-bold tracking-tight">HALEO App</span>
+                    </div>
+                    <div id="pvSplashLoader" class="mt-2 flex flex-col items-center gap-1.5"></div>
+                  </div>
+                </div>
+
+                <!-- PIN Overlay -->
+                <div id="pvPin" class="hidden absolute inset-0 z-40 bg-[#0b0b14]/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-white">
+                  <i data-lucide="shield-check" class="w-8 h-8 text-violet-400 mb-2"></i>
+                  <p class="text-xs font-semibold mb-1">Nhập mã PIN bảo vệ</p>
+                  <div id="pvPinDots" class="flex gap-2 my-2"></div>
+                  <p id="pvPinMsg" class="text-[10px] text-rose-400 h-3 mb-2"></p>
+                  <div id="pvPinPad" class="grid grid-cols-3 gap-2 w-44"></div>
+                  <button id="btnClosePinTest" class="mt-3 text-[10px] text-slate-400 hover:text-white underline">Đóng kiểm thử</button>
+                </div>
+              </div>
+
+              <!-- Android Gesture Pill -->
+              <div class="h-5 bg-black/80 flex items-center justify-center flex-shrink-0">
+                <div class="w-20 h-1 rounded-full bg-white/35"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Metrics -->
+          <div class="w-full grid grid-cols-3 gap-2 pt-1 text-center">
+            <div class="rounded-xl bg-white/5 border border-white/5 py-2 px-1">
+              <div class="text-[10px] text-slate-400">API Level</div>
+              <div id="pvApiLabel" class="text-xs font-bold font-mono text-cyan-300 mt-0.5">24 → 35</div>
+            </div>
+            <div class="rounded-xl bg-white/5 border border-white/5 py-2 px-1">
+              <div class="text-[10px] text-slate-400">Quyền</div>
+              <div id="pvPermCount" class="text-xs font-bold font-mono text-violet-300 mt-0.5">2</div>
+            </div>
+            <div class="rounded-xl bg-white/5 border border-white/5 py-2 px-1">
+              <div class="text-[10px] text-slate-400">APK dự kiến</div>
+              <div id="pvSizeEst" class="text-xs font-bold font-mono text-emerald-300 mt-0.5">4.2 MB</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- STICKY BOTTOM NAV BAR -->
+  <footer class="fixed bottom-0 inset-x-0 z-40 glass border-t border-white/10">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+      <button id="btnPrev" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-2 transition disabled:opacity-40 disabled:pointer-events-none">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Quay lại</span>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400">
+        <span id="footerStatus">Bước 1 / 5 • Cấu hình ứng dụng</span>
+      </div>
+
+      <button id="btnNext" class="px-6 py-2.5 rounded-xl font-bold text-sm text-white btn-primary flex items-center gap-2">
+        <span id="btnNextLabel">Tiếp</span>
+        <i data-lucide="arrow-right" class="w-4 h-4" id="btnNextIcon"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- MOBILE PREVIEW MODAL -->
+  <div id="mobilePreviewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-sm flex items-center justify-between mb-3 text-white">
+      <span class="font-bold text-sm">Android Live Preview</span>
+      <button id="btnCloseMobilePreview" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="mobilePreviewSlot" class="flex items-center justify-center"></div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastHost" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // HALEO STUDIO STATE & TEMPLATES
+    // =========================================================================
+    const DEFAULT_HTML = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+  body{min-height:100vh;background:linear-gradient(145deg,#0f0c29,#1b1742,#24243e);color:#fff;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+  .badge{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(34,211,238,.18);color:#67e8f9;font-size:12px;font-weight:700;width:fit-content}
+  h1{font-size:28px;line-height:1.15;letter-spacing:-0.02em}
+  p{color:#cbd5e1;font-size:14px;line-height:1.5}
+  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center}
+  button{background:linear-gradient(135deg,#6c5ce7,#22d3ee);border:0;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer}
+</style>
+</head>
+<body>
+  <span class="badge">⚡ HALEO ANDROID SDK</span>
+  <h1>Ứng dụng của bạn sẵn sàng bùng nổ</h1>
+  <p>Tùy chỉnh mã HTML, bật Sinh trắc học, Khóa PIN và xuất gói Android Studio Gradle để build APK thật.</p>
+  <div class="card"><div><strong>Bộ đếm tương tác</strong><div id="cnt" style="font-size:12px;color:#94a3b8;margin-top:2px">Đã nhấn: 0 lần</div></div><button onclick="hit()">Nhấn thử</button></div>
+  <script>let n=0;function hit(){n++;document.getElementById('cnt').textContent='Đã nhấn: '+n+' lần';}<\/script>
+</body>
+</html>`;
+
+    const STARTER_TEMPLATES = {
+      dashboard: DEFAULT_HTML,
+      game: `<!DOCTYPE html><html lang="vi"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#0a0a14;color:#fff;font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:12px}canvas{background:#121226;border:2px solid #6c5ce7;border-radius:14px}.btn{padding:8px 16px;border-radius:10px;border:0;background:#6c5ce7;color:#fff;font-weight:700}</style></head><body><h3 style="margin:0">⚡ Neon Dodge</h3><canvas id="c" width="240" height="300"></canvas><div id="s" style="font-size:13px;color:#67e8f9">Điểm: 0</div><button class="btn" onclick="reset()">Chơi lại</button><script>const c=document.getElementById('c'),x=c.getContext('2d');let px=110,b=[],sc=0;function reset(){b=[];sc=0;px=110;}c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();px=Math.max(12,Math.min(228,e.clientX-r.left));});setInterval(()=>{x.clearRect(0,0,240,300);if(Math.random()<.08)b.push({x:Math.random()*220+10,y:-10});x.fillStyle='#22d3ee';x.fillRect(px-12,272,24,14);x.fillStyle='#f43f5e';b.forEach(o=>{o.y+=4;x.beginPath();x.arc(o.x,o.y,8,0,Math.PI*2);x.fill();});b=b.filter(o=>{if(o.y>310){sc++;return false;}if(o.y>264&&Math.abs(o.x-px)<18){sc=0;return false;}return true;});document.getElementById('s').textContent='Điểm: '+sc;},30);<\/script></body></html>`,
+      bio: `<!DOCTYPE html><html lang="vi"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:24px;background:#0e0e18;color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.av{width:84px;height:84px;border-radius:26px;background:linear-gradient(135deg,#7c3aed,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:36px}a{width:100%;max-width:260px;padding:13px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-weight:600;border:1px solid rgba(255,255,255,.12)}</style></head><body><div class="av">🔥</div><h2 style="margin:0">HALEO Creator</h2><p style="margin:0;color:#94a3b8;font-size:13px">Thiết kế • Lập trình • Android SDK</p><a href="#1">🌐 Portfolio chính</a><a href="#2">💬 Kênh Zalo / Telegram</a><a href="#3">🛒 Cửa hàng sản phẩm</a><a href="#4">📧 Liên hệ hợp tác</a></body></html>`
+    };
+
+    const STEPS = [
+      { id: 1, label: 'Ứng dụng', sub: 'Cấu hình nguồn & gói APK' },
+      { id: 2, label: 'Giao diện', sub: 'Màn hình chờ & điều hướng' },
+      { id: 3, label: 'Tính năng', sub: 'Bảo mật & SDK Bridge' },
+      { id: 4, label: 'Quyền', sub: 'Android Manifest & chạy nền' },
+      { id: 5, label: 'Hoàn tất', sub: 'Build APK & Xuất Android SDK' }
+    ];
+
+    const CONVERSION_MODES = [
+      { id: 'url', label: 'Trang web', icon: 'globe', desc: 'Đóng gói URL thành app Android' },
+      { id: 'zip', label: 'ZIP ngoại tuyến', icon: 'archive', desc: 'Gói web HTML/CSS/JS offline' },
+      { id: 'doc', label: 'Tài liệu', icon: 'file-text', desc: 'PDF, eBook, trình đọc tài liệu' },
+      { id: 'gallery', label: 'Thư viện', icon: 'image', desc: 'Album ảnh & trình xem media' },
+      { id: 'html', label: 'HTML', icon: 'code-2', desc: 'Dán hoặc tải lên mã HTML' },
+      { id: 'jsx', label: 'JSX', icon: 'atom', desc: 'Component React / TSX' },
+      { id: 'live', label: 'Live Dev', icon: 'zap', desc: 'Hot reload trực tiếp khi code' }
+    ];
+
+    const EMOJIS = ['🚀','🔥','⚡','🎮','💎','🛡️','🎧','📱','🌐','✨','🐉','🏆','🧠','🎨','📊','💬'];
+
+    const PERMISSION_DEFS = [
+      { group: 'Camera, micro và vị trí', items: [
+        { key: 'camera', label: 'Máy ảnh', android: 'android.permission.CAMERA', icon: 'camera' },
+        { key: 'mic', label: 'Micrô', android: 'android.permission.RECORD_AUDIO', icon: 'mic' },
+        { key: 'gps', label: 'GPS chính xác', android: 'android.permission.ACCESS_FINE_LOCATION', icon: 'map-pin' },
+        { key: 'location', label: 'Vị trí gần đúng', android: 'android.permission.ACCESS_COARSE_LOCATION', icon: 'navigation' }
+      ]},
+      { group: 'Thông báo và báo thức', items: [
+        { key: 'notifications', label: 'Thông báo', badge: 'TỰ ĐỘNG', android: 'android.permission.POST_NOTIFICATIONS', icon: 'bell', note: 'Đã bật — ứng dụng của bạn có thể gửi thông báo đẩy.' },
+        { key: 'reminders', label: 'Lời nhắc', android: 'android.permission.SCHEDULE_EXACT_ALARM', icon: 'alarm-clock', note: 'Google Play yêu cầu khai báo Báo thức chính xác nếu chọn.' },
+        { key: 'alarm', label: 'Đồng hồ báo thức', android: 'com.android.alarm.permission.SET_ALARM', icon: 'clock' },
+        { key: 'isClockApp', label: 'Ứng dụng là đồng hồ / lịch', android: 'android.permission.USE_EXACT_ALARM', icon: 'calendar-clock' }
+      ]},
+      { group: 'Tệp và thiết bị', items: [
+        { key: 'storage', label: 'Bộ nhớ & Media', android: 'android.permission.READ_MEDIA_IMAGES', icon: 'hard-drive' },
+        { key: 'saf', label: 'Truy cập thư mục gốc (SAF)', android: 'android.permission.MANAGE_DOCUMENTS', icon: 'folder-open' },
+        { key: 'keystore', label: 'Khóa bảo mật (mã hóa)', android: 'android.permission.USE_CREDENTIALS', icon: 'key-round' },
+        { key: 'vibrate', label: 'Rung', android: 'android.permission.VIBRATE', icon: 'smartphone' },
+        { key: 'biometric', label: 'Vân tay / Khuôn mặt', badge: 'TỰ ĐỘNG', android: 'android.permission.USE_BIOMETRIC', icon: 'fingerprint', note: 'Dùng HaleoSDK.authenticateBiometric(cb, title, sub).' },
+        { key: 'calendar', label: 'Lịch', android: 'android.permission.READ_CALENDAR', icon: 'calendar' },
+        { key: 'phone', label: 'Điện thoại', android: 'android.permission.CALL_PHONE', icon: 'phone' }
+      ]},
+      { group: 'Danh bạ và tin nhắn', items: [
+        { key: 'contacts', label: 'Danh bạ', android: 'android.permission.READ_CONTACTS', icon: 'users' },
+        { key: 'writeContacts', label: 'Sửa danh bạ', android: 'android.permission.WRITE_CONTACTS', icon: 'user-plus' },
+        { key: 'sms', label: 'SMS (đọc & gửi)', android: 'android.permission.SEND_SMS', icon: 'message-square', warn: 'Quyền hạn chế trên Google Play. Nên ưu tiên HaleoSDK.composeSms().' },
+        { key: 'callLog', label: 'Nhật ký cuộc gọi (đọc)', android: 'android.permission.READ_CALL_LOG', icon: 'phone-call', warn: 'Quyền hạn chế trên Google Play.' }
+      ]}
+    ];
+
+    const state = {
+      step: 1,
+      mode: 'html',
+      url: 'https://example.com',
+      htmlCode: DEFAULT_HTML,
+      uploadedFileName: '',
+      appName: 'HALEO App',
+      packageName: 'com.haleo.myapp',
+      versionName: '1.0.0',
+      versionCode: 1,
+      minSdk: 24,
+      targetSdk: 35,
+      iconMode: 'auto', // auto | emoji | upload
+      iconEmoji: '⚡',
+      iconDataUrl: '',
+      iconBgMode: 'image', // image | color
+      iconBgColor: '#6c5ce7',
+      altIcons: [],
+      // Step 2
+      splashEnabled: true,
+      splashNamePos: 'center', // left | center | right
+      splashTextColor: '#FFFFFF',
+      splashType: 'color', // color | image | video
+      splashBgLight: '#ffffff',
+      splashBgDark: '#12121f',
+      splashImageUrl: '',
+      splashVideoName: '',
+      splashSkipVideo: true,
+      splashFadeOut: true,
+      splashLoader: 'spinner_text', // spinner_text | bar | pulse | none
+      orientation: 'auto', // portrait | auto | landscape
+      externalLinks: 'in_app', // in_app | browser
+      showTopBar: true,
+      topBarTitle: 'HALEO App',
+      statusBarColor: '#0f0f1a',
+      // Step 3
+      pinLock: true,
+      pinCode: '1234',
+      antiCopy: true,
+      crashReport: true,
+      flagSecure: false,
+      rootDetect: false,
+      pullToRefresh: true,
+      hardwareBack: true,
+      fileDownload: true,
+      offlineCache: true,
+      hapticFeedback: true,
+      // Step 4
+      perms: {
+        notifications: true,
+        biometric: true
+      },
+      bgEnabled: true,
+      bgServiceType: 'specialUse',
+      bgLocation: false,
+      bgGeofence: false,
+      bgBootStart: false,
+      bgRunWhenClosed: true,
+      bgIgnoreBattery: true,
+      // Step 5
+      codeTab: 'manifest',
+      isBuilding: false,
+      buildDone: false,
+      buildProgress: 0,
+      buildLogs: [],
+      // Theme
+      dark: true
+    };
+
+    try {
+      const saved = localStorage.getItem('haleo_studio_state_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(state, parsed, { isBuilding: false, buildLogs: [] });
+      }
+    } catch (e) {}
+
+    function persist() {
+      try {
+        const copy = { ...state, isBuilding: false, buildLogs: [] };
+        localStorage.setItem('haleo_studio_state_v1', JSON.stringify(copy));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const host = document.getElementById('toastHost');
+      const el = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+        : type === 'error'
+        ? 'bg-rose-500/20 border-rose-400/40 text-rose-200'
+        : 'bg-violet-500/20 border-violet-400/40 text-violet-100';
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs font-semibold shadow-xl ${colors}`;
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 2600);
+    }
+
+    function copyText(text, label = 'Đã sao chép!') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label, 'success')).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(label, 'success'); } catch (e) { showToast('Không thể sao chép', 'error'); }
+      ta.remove();
+    }
+
+    function activePermCount() {
+      let c = Object.values(state.perms).filter(Boolean).length;
+      if (state.bgEnabled) c++;
+      if (state.bgLocation) c++;
+      if (state.bgBootStart) c++;
+      if (state.bgIgnoreBattery) c++;
+      return c;
+    }
+
+    function estApkSize() {
+      let mb = 3.6;
+      if (state.mode === 'html' || state.mode === 'jsx') mb += Math.min(2.5, state.htmlCode.length / 20000);
+      if (state.splashType === 'video' && state.splashVideoName) mb += 0.7;
+      if (state.splashType === 'image' && state.splashImageUrl) mb += 0.35;
+      mb += activePermCount() * 0.08;
+      if (state.pinLock) mb += 0.12;
+      if (state.perms.biometric) mb += 0.35;
+      return mb.toFixed(1) + ' MB';
+    }
+
+    function iconInnerHtml(sizeClass = 'w-14 h-14 text-2xl') {
+      if (state.iconMode === 'upload' && state.iconDataUrl) {
+        return `<img src="${state.iconDataUrl}" alt="icon" class="w-full h-full object-cover" />`;
+      }
+      if (state.iconMode === 'emoji') {
+        return `<span class="select-none">${esc(state.iconEmoji)}</span>`;
+      }
+      const ch = (state.appName.trim()[0] || 'H').toUpperCase();
+      return `<span class="font-extrabold text-white select-none">${esc(ch)}</span>`;
+    }
+
+    function iconBgStyle() {
+      if (state.iconBgMode === 'color') return `background:${state.iconBgColor};`;
+      return `background:linear-gradient(135deg,#6c5ce7,#8b5cf6,#22d3ee);`;
+    }
+
+    // =========================================================================
+    // ANDROID SDK CODE GENERATORS
+    // =========================================================================
+    function generateManifest() {
+      const p = state.perms;
+      const lines = [
+        `<uses-permission android:name="android.permission.INTERNET" />`,
+        `<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />`
+      ];
+      PERMISSION_DEFS.forEach(g => g.items.forEach(item => {
+        if (p[item.key]) lines.push(`<uses-permission android:name="${item.android}" />`);
+      }));
+      if (state.bgEnabled) {
+        lines.push(`<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />`);
+        lines.push(`<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />`);
+      }
+      if (state.bgLocation) lines.push(`<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />`);
+      if (state.bgBootStart) lines.push(`<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />`);
+      if (state.bgIgnoreBattery) lines.push(`<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />`);
+
+      const orient = state.orientation === 'portrait' ? 'portrait' : state.orientation === 'landscape' ? 'sensorLandscape' : 'unspecified';
+      const serviceXml = state.bgEnabled ? `
+        <service
+            android:name=".service.HaleoBackgroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="${state.bgServiceType}" />` : '';
+
+      const bootXml = state.bgBootStart ? `
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>` : '';
+
+      return `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="${esc(state.packageName)}">
+
+    ${lines.join('\n    ')}
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="${esc(state.appName)}"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.HaleoApp">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="${orient}"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>${serviceXml}${bootXml}
+    </application>
+</manifest>`;
+    }
+
+    function generateMainActivityKt() {
+      const targetUrl = state.mode === 'url' || state.mode === 'live'
+        ? state.url
+        : 'file:///android_asset/index.html';
+      return `package ${state.packageName}
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.webkit.*
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import ${state.packageName}.bridge.HaleoBridge
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var webView: WebView
+    private val entryUrl = "${targetUrl}"
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        ${state.splashEnabled ? 'installSplashScreen()' : '// Splash disabled'}
+        super.onCreate(savedInstanceState)
+        ${state.flagSecure ? 'window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)' : '// FLAG_SECURE disabled'}
+        window.statusBarColor = Color.parseColor("${state.statusBarColor}")
+
+        webView = WebView(this)
+        setContentView(webView)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = true
+            cacheMode = ${state.offlineCache ? 'WebSettings.LOAD_CACHE_ELSE_NETWORK' : 'WebSettings.LOAD_DEFAULT'}
+            mediaPlaybackRequiresUserGesture = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        }
+
+        webView.addJavascriptInterface(HaleoBridge(this, webView), "HaleoSDK")
+        webView.webChromeClient = WebChromeClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                val url = req.url.toString()
+                return ${state.externalLinks === 'browser' ? `if (url.startsWith("http")) {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    true
+                } else false` : 'false // Mở liên kết trong ứng dụng'}
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                ${state.antiCopy ? `view.evaluateJavascript(
+                    "document.body.style.userSelect='none';document.addEventListener('contextmenu',e=>e.preventDefault());",
+                    null
+                )` : '// Copy enabled'}
+            }
+        }
+
+        ${state.hardwareBack ? `onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) webView.goBack() else finish()
+            }
+        })` : ''}
+
+        webView.loadUrl(entryUrl)
+    }
+}`;
+    }
+
+    function generateBridgeKt() {
+      return `package ${state.packageName}.bridge
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+
+class HaleoBridge(
+    private val activity: FragmentActivity,
+    private val webView: WebView
+) {
+    @JavascriptInterface
+    fun isBiometricAvailable(): Boolean {
+        val mgr = BiometricManager.from(activity)
+        return mgr.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    @JavascriptInterface
+    fun authenticateBiometric(callbackId: String, title: String, subtitle: String) {
+        activity.runOnUiThread {
+            val executor = ContextCompat.getMainExecutor(activity)
+            val prompt = BiometricPrompt(activity, executor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(res: BiometricPrompt.AuthenticationResult) {
+                        notifyJs(callbackId, true)
+                    }
+                    override fun onAuthenticationError(code: Int, err: CharSequence) {
+                        notifyJs(callbackId, false)
+                    }
+                })
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setSubtitle(subtitle)
+                .setNegativeButtonText("Hủy")
+                .build()
+            prompt.authenticate(info)
+        }
+    }
+
+    @JavascriptInterface
+    fun vibrate(ms: Long) {
+        val v = activity.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION") v.vibrate(ms)
+        }
+    }
+
+    @JavascriptInterface
+    fun composeSms(phone: String, message: String) {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phone"))
+        intent.putExtra("sms_body", message)
+        activity.startActivity(intent)
+    }
+
+    @JavascriptInterface
+    fun startBackgroundService() {
+        // Starts foreground service declared in AndroidManifest.xml
+    }
+
+    @JavascriptInterface
+    fun setAppIcon(aliasName: String) {
+        // Switches enabled launcher activity-alias dynamically
+    }
+
+    private fun notifyJs(cb: String, ok: Boolean) {
+        webView.post { webView.evaluateJavascript("window['$cb'] && window['$cb']($ok);", null) }
+    }
+}`;
+    }
+
+    function generateGradleKts() {
+      return `plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "${state.packageName}"
+    compileSdk = ${state.targetSdk}
+
+    defaultConfig {
+        applicationId = "${state.packageName}"
+        minSdk = ${state.minSdk}
+        targetSdk = ${state.targetSdk}
+        versionCode = ${state.versionCode}
+        versionName = "${state.versionName}"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+}`;
+    }
+
+    function generateWorkflowYml() {
+      return `name: Build HALEO APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Build Debug & Release APK
+        run: |
+          chmod +x gradlew || true
+          gradle assembleDebug
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${state.appName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'haleo-app'}-apk
+          path: app/build/outputs/apk/**/*.apk`;
+    }
+
+    function getActiveCode() {
+      if (state.codeTab === 'manifest') return generateManifest();
+      if (state.codeTab === 'main') return generateMainActivityKt();
+      if (state.codeTab === 'bridge') return generateBridgeKt();
+      if (state.codeTab === 'gradle') return generateGradleKts();
+      return generateWorkflowYml();
+    }
+
+    // =========================================================================
+    // RENDER STEPPER
+    // =========================================================================
+    function renderStepper() {
+      const host = document.getElementById('stepper');
+      host.innerHTML = STEPS.map((s, idx) => {
+        const done = s.id < state.step;
+        const active = s.id === state.step;
+        const circleCls = active
+          ? 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white neon-ring'
+          : done
+          ? 'bg-violet-600 text-white'
+          : 'bg-white/10 text-slate-400';
+        const labelCls = active
+          ? 'text-violet-300 font-bold'
+          : done
+          ? 'text-slate-200 font-medium'
+          : 'text-slate-500';
+        return `
+          <button data-step="${s.id}" class="step-btn flex flex-col items-center gap-1 min-w-[60px] flex-shrink-0 group">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold ${circleCls}">
+              ${done ? '<i data-lucide="check" class="w-4 h-4"></i>' : s.id}
+            </div>
+            <span class="text-[11px] ${labelCls}">${s.label}</span>
+          </button>
+          ${idx < STEPS.length - 1 ? `<div class="h-0.5 flex-1 min-w-[14px] rounded-full ${done ? 'bg-violet-500' : 'bg-white/10'} mb-4"></div>` : ''}
+        `;
+      }).join('');
+
+      host.querySelectorAll('[data-step]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.step = Number(btn.dataset.step);
+          renderAll();
+        });
+      });
+
+      const cur = STEPS[state.step - 1];
+      document.getElementById('footerStatus').textContent = `Bước ${state.step} / 5 • ${cur.sub}`;
+      document.getElementById('btnPrev').disabled = state.step === 1;
+      const nextLbl = document.getElementById('btnNextLabel');
+      const nextIcon = document.getElementById('btnNextIcon');
+      if (state.step === 5) {
+        nextLbl.textContent = state.buildDone ? 'Tải gói SDK (.ZIP)' : 'Build APK ngay';
+        nextIcon.setAttribute('data-lucide', state.buildDone ? 'download' : 'rocket');
+      } else {
+        nextLbl.textContent = 'Tiếp';
+        nextIcon.setAttribute('data-lucide', 'arrow-right');
+      }
+    }
+
+    // =========================================================================
+    // RENDER STEPS
+    // =========================================================================
+    function toggleHtml(id, checked) {
+      return `<div class="toggle-track ${checked ? 'on' : ''}" data-toggle="${id}" role="switch" aria-checked="${checked}"><div class="toggle-thumb"></div></div>`;
+    }
+
+    function renderStep1() {
+      const showCode = ['html', 'jsx', 'zip'].includes(state.mode);
+      const showUrl = ['url', 'live'].includes(state.mode);
+      return `
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-lg font-bold tracking-tight">Ứng dụng của bạn</h2>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Chế độ chuyển đổi *</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+              ${CONVERSION_MODES.map(m => `
+                <button data-mode="${m.id}" class="mode-card ${state.mode === m.id ? 'active' : ''} rounded-xl border border-white/10 bg-white/[0.03] p-3 flex flex-col items-center justify-center gap-1.5 text-center">
+                  <i data-lucide="${m.icon}" class="w-5 h-5 ${state.mode === m.id ? 'text-violet-300' : 'text-slate-300'}"></i>
+                  <span class="text-xs font-semibold">${m.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${showUrl ? `
+            <div class="space-y-2">
+              <label class="block text-sm font-semibold">Địa chỉ trang web (URL)</label>
+              <input id="inpUrl" type="url" value="${esc(state.url)}" placeholder="https://example.com"
+                class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-3 text-sm font-mono focus:outline-none focus:border-violet-500" />
+            </div>
+          ` : ''}
+
+          ${showCode ? `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <label class="text-sm font-semibold">Cung cấp ${state.mode.toUpperCase()} của bạn</label>
+                <div class="flex items-center gap-1.5">
+                  <button data-tpl="dashboard" class="px-2 py-1 rounded-lg text-[11px] bg-white/5 hover:bg-white/10 border border-white/10">Mẫu App</button>
+                  <button data-tpl="game" class="px-2 py-1 rounded-lg text-[11px] bg-white/5 hover:bg-white/10 border border-white/10">Mẫu Game</button>
+                  <button data-tpl="bio" class="px-2 py-1 rounded-lg text-[11px] bg-white/5 hover:bg-white/10 border border-white/10">Mẫu Bio</button>
+                </div>
+              </div>
+              <textarea id="inpHtmlCode" rows="8" spellcheck="false"
+                placeholder="Dán mã ${state.mode.toUpperCase()} của bạn vào đây..."
+                class="code-area w-full rounded-xl bg-[#0a0a12] border border-white/10 p-3.5 text-xs font-mono leading-relaxed text-cyan-100 focus:outline-none focus:border-violet-500">${esc(state.htmlCode)}</textarea>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <label class="flex-1 cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-dashed border-white/20 px-4 py-2.5 text-center text-xs font-semibold flex items-center justify-center gap-2 transition">
+                  <i data-lucide="upload-cloud" class="w-4 h-4 text-violet-400"></i>
+                  <span>${state.uploadedFileName ? 'Đã tải: ' + esc(state.uploadedFileName) : 'Tải lên tệp HTML / ZIP / JSX'}</span>
+                  <input id="inpHtmlFile" type="file" accept=".html,.htm,.jsx,.tsx,.zip,.txt" class="hidden" />
+                </label>
+                <button id="btnCopyHtml" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center justify-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Sao chép
+                </button>
+                <button id="btnDownloadHtml" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center justify-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Lưu tệp
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${!showCode && !showUrl ? `
+            <div class="rounded-xl bg-violet-500/10 border border-violet-400/25 p-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold">Chế độ ${CONVERSION_MODES.find(m=>m.id===state.mode)?.label}</p>
+                <p class="text-xs text-slate-400 mt-0.5">${CONVERSION_MODES.find(m=>m.id===state.mode)?.desc}</p>
+              </div>
+              <label class="cursor-pointer px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white flex-shrink-0">
+                Chọn tệp
+                <input id="inpGenericFile" type="file" class="hidden" />
+              </label>
+            </div>
+          ` : ''}
+
+          <div>
+            <label class="block text-sm font-semibold mb-1.5">Tên ứng dụng *</label>
+            <input id="inpAppName" type="text" value="${esc(state.appName)}" placeholder="Ứng dụng tuyệt vời của tôi"
+              class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-3 text-sm focus:outline-none focus:border-violet-500" />
+          </div>
+        </div>
+
+        <!-- ICON STUDIO -->
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-lg font-bold tracking-tight">Biểu tượng ứng dụng</h2>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { id: 'auto', label: 'Tự động tạo' },
+              { id: 'emoji', label: 'Emoji' },
+              { id: 'upload', label: 'Tải lên tùy chỉnh' }
+            ].map(t => `
+              <button data-icon-mode="${t.id}" class="py-2.5 px-2 rounded-xl text-xs font-semibold border transition ${state.iconMode === t.id ? 'bg-violet-500/20 border-violet-500 text-violet-200' : 'bg-white/5 border-white/10 text-slate-300'}">${t.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-5">
+            <div class="w-24 h-24 rounded-3xl overflow-hidden shadow-xl border border-white/15 flex items-center justify-center text-4xl flex-shrink-0" style="${iconBgStyle()}">
+              ${iconInnerHtml()}
+            </div>
+            <div class="flex-1 w-full space-y-3">
+              ${state.iconMode === 'emoji' ? `
+                <div class="grid grid-cols-8 gap-1.5">
+                  ${EMOJIS.map(em => `
+                    <button data-emoji="${em}" class="h-9 rounded-lg text-lg flex items-center justify-center border ${state.iconEmoji === em ? 'bg-violet-500/30 border-violet-400' : 'bg-white/5 border-white/10 hover:bg-white/10'}">${em}</button>
+                  `).join('')}
+                </div>
+              ` : state.iconMode === 'upload' ? `
+                <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl btn-primary text-xs font-bold text-white">
+                  <i data-lucide="image-plus" class="w-4 h-4"></i> CHỌN HÌNH ẢNH
+                  <input id="inpIconFile" type="file" accept="image/*" class="hidden" />
+                </label>
+                <p class="text-xs text-violet-300/90 bg-violet-500/10 border border-violet-400/20 rounded-xl px-3 py-2">
+                  Dùng ảnh PNG vuông 512×512 px. Ảnh không vuông sẽ được căn cắt tự động ở giữa.
+                </p>
+              ` : `
+                <p class="text-xs text-slate-400">Tạo biểu tượng gradient tự động từ chữ cái đầu của <strong>${esc(state.appName || 'H')}</strong>. Bạn có thể đổi màu nền bên dưới.</p>
+              `}
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="text-xs text-slate-400 mr-1">Nền biểu tượng:</span>
+                <button data-bg-mode="image" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.iconBgMode==='image' ? 'bg-violet-600 border-violet-500 text-white' : 'bg-white/5 border-white/10'}">Từ gradient</button>
+                <button data-bg-mode="color" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.iconBgMode==='color' ? 'bg-violet-600 border-violet-500 text-white' : 'bg-white/5 border-white/10'}">Chọn màu</button>
+                ${state.iconBgMode === 'color' ? `<input id="inpIconBgColor" type="color" value="${state.iconBgColor}" class="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0" />` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Alt Icons -->
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Biểu tượng thay thế (tối đa 4 • gọi qua <code class="text-cyan-300">HaleoSDK.setAppIcon(name)</code>)</span>
+              <button id="btnAddAltIcon" class="text-xs font-semibold text-violet-400 hover:text-violet-300">+ Thêm</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${state.altIcons.length ? state.altIcons.map((a, i) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs">
+                  ${esc(a)} <button data-del-alt="${i}" class="text-slate-400 hover:text-rose-400">×</button>
+                </span>
+              `).join('') : `<span class="text-xs text-slate-500">Chưa có biểu tượng thay thế.</span>`}
+            </div>
+          </div>
+        </div>
+
+        <!-- APP DETAILS -->
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-lg font-bold tracking-tight">Chi tiết gói Android SDK</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Tên gói (Application ID) *</label>
+              <input id="inpPackage" type="text" value="${esc(state.packageName)}" placeholder="com.haleo.myapp"
+                class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Phiên bản *</label>
+              <input id="inpVersion" type="text" value="${esc(state.versionName)}" placeholder="1.0.0"
+                class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Mã phiên bản (versionCode)</label>
+              <input id="inpVersionCode" type="number" min="1" value="${state.versionCode}"
+                class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Android tối thiểu (minSdk)</label>
+              <select id="inpMinSdk" class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-violet-500">
+                <option value="21" ${state.minSdk==21?'selected':''}>API 21 (Android 5.0)</option>
+                <option value="24" ${state.minSdk==24?'selected':''}>API 24 (Android 7.0)</option>
+                <option value="26" ${state.minSdk==26?'selected':''}>API 26 (Android 8.0)</option>
+                <option value="29" ${state.minSdk==29?'selected':''}>API 29 (Android 10)</option>
+                <option value="31" ${state.minSdk==31?'selected':''}>API 31 (Android 12)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep2() {
+      return `
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <span class="section-bar"></span>
+                <h2 class="text-lg font-bold tracking-tight">Màn hình khởi động (Splash)</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Hiện màn hình chờ mượt mà khi ứng dụng Android khởi chạy.</p>
+            </div>
+            ${toggleHtml('splashEnabled', state.splashEnabled)}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-slate-400">Vị trí tên ứng dụng</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[{id:'left',l:'◀ Trái'},{id:'center',l:'• Giữa'},{id:'right',l:'▶ Phải'}].map(pos => `
+                  <button data-splash-pos="${pos.id}" class="py-2 rounded-xl text-xs font-semibold border transition ${state.splashNamePos===pos.id ? 'bg-violet-500/20 border-violet-500 text-violet-200' : 'bg-white/5 border-white/10'}">${pos.l}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-slate-400">Màu chữ tên ứng dụng</label>
+              <div class="flex items-center gap-3">
+                <input id="inpSplashTextColor" type="color" value="${state.splashTextColor}" class="w-11 h-10 rounded-xl bg-transparent border border-white/15 cursor-pointer" />
+                <input id="inpSplashTextHex" type="text" value="${esc(state.splashTextColor)}" class="flex-1 rounded-xl bg-black/30 border border-white/10 px-3 py-2 text-sm font-mono uppercase" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-white/10">
+            <label class="block text-xs font-semibold text-slate-400">Loại màn hình chờ</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${[{id:'color',l:'Màu nền'},{id:'image',l:'Ảnh / GIF'},{id:'video',l:'Video Intro'}].map(t => `
+                <button data-splash-type="${t.id}" class="py-2.5 rounded-xl text-xs font-semibold border transition ${state.splashType===t.id ? 'bg-violet-600 border-violet-500 text-white' : 'bg-white/5 border-white/10'}">${t.l}</button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="rounded-xl bg-white/5 border border-white/10 p-3 flex items-center justify-between">
+                <span class="text-xs font-medium">Chế độ sáng</span>
+                <input id="inpSplashLight" type="color" value="${state.splashBgLight}" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+              </div>
+              <div class="rounded-xl bg-white/5 border border-white/10 p-3 flex items-center justify-between">
+                <span class="text-xs font-medium">Chế độ tối</span>
+                <input id="inpSplashDark" type="color" value="${state.splashBgDark}" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+              </div>
+            </div>
+
+            ${state.splashType === 'image' ? `
+              <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 rounded-xl btn-primary text-xs font-bold text-white">
+                <i data-lucide="image" class="w-4 h-4"></i> Chọn ảnh nền Splash (PNG/JPG/GIF)
+                <input id="inpSplashImg" type="file" accept="image/*" class="hidden" />
+              </label>
+            ` : state.splashType === 'video' ? `
+              <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 rounded-xl btn-primary text-xs font-bold text-white">
+                <i data-lucide="video" class="w-4 h-4"></i> ${state.splashVideoName ? esc(state.splashVideoName) : 'Chọn video Splash (MP4)'}
+                <input id="inpSplashVideo" type="file" accept="video/*" class="hidden" />
+              </label>
+              <p class="text-[11px] text-emerald-300">✓ Hỗ trợ phát video mở đầu rồi chuyển thẳng vào WebView.</p>
+            ` : ''}
+
+            <div class="space-y-3 pt-2">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Có thể bỏ qua video khởi động</span>
+                ${toggleHtml('splashSkipVideo', state.splashSkipVideo)}
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Làm mờ dần màn hình chờ khi vào app</span>
+                ${toggleHtml('splashFadeOut', state.splashFadeOut)}
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Kiểu tải trên màn hình chờ</label>
+                <select id="inpSplashLoader" class="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-sm">
+                  <option value="spinner_text" ${state.splashLoader==='spinner_text'?'selected':''}>Vòng tròn xoay + "Đang tải..."</option>
+                  <option value="bar" ${state.splashLoader==='bar'?'selected':''}>Thanh tiến trình Neon</option>
+                  <option value="pulse" ${state.splashLoader==='pulse'?'selected':''}>Nhịp đập Logo (Pulse)</option>
+                  <option value="none" ${state.splashLoader==='none'?'selected':''}>Không hiển thị</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-lg font-bold tracking-tight">Hướng màn hình &amp; Điều hướng</h2>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-2">Hướng màn hình</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${[{id:'portrait',l:'Dọc'},{id:'auto',l:'Tự động'},{id:'landscape',l:'Ngang'}].map(o => `
+                <button data-orient="${o.id}" class="py-2.5 rounded-xl text-xs font-semibold border transition ${state.orientation===o.id ? 'bg-violet-500/20 border-violet-500 text-violet-200' : 'bg-white/5 border-white/10'}">${o.l}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-2">Liên kết ngoài</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-extlink="in_app" class="py-2.5 rounded-xl text-xs font-semibold border transition ${state.externalLinks==='in_app' ? 'bg-violet-500/20 border-violet-500 text-violet-200' : 'bg-white/5 border-white/10'}">Trong ứng dụng</button>
+              <button data-extlink="browser" class="py-2.5 rounded-xl text-xs font-semibold border transition ${state.externalLinks==='browser' ? 'bg-violet-500/20 border-violet-500 text-violet-200' : 'bg-white/5 border-white/10'}">Trình duyệt ngoài</button>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-white/10">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold">Hiện thanh trên cùng (Top Bar)</div>
+                <div class="text-xs text-slate-400">Tắt = chế độ toàn màn hình đắm chìm</div>
+              </div>
+              ${toggleHtml('showTopBar', state.showTopBar)}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Tiêu đề thanh trên</label>
+                <input id="inpTopBarTitle" type="text" value="${esc(state.topBarTitle)}"
+                  class="w-full rounded-xl bg-black/30 border border-white/10 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Màu thanh trạng thái</label>
+                <div class="flex items-center gap-2">
+                  <input id="inpStatusColor" type="color" value="${state.statusBarColor}" class="w-10 h-9 rounded-lg cursor-pointer border-0 bg-transparent" />
+                  <span class="text-xs font-mono text-slate-300 uppercase">${esc(state.statusBarColor)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep3() {
+      const secRows = [
+        { k: 'pinLock', t: 'Khóa PIN 4 chữ số', d: 'Bảo vệ nội dung app bằng màn hình nhập PIN' },
+        { k: 'antiCopy', t: 'Chống sao chép', d: 'Chặn chọn văn bản, cắt, copy và menu nhấn giữ' },
+        { k: 'crashReport', t: 'Báo cáo sự cố', d: 'Ghi nhận crash & stack trace khi xảy ra lỗi' },
+        { k: 'flagSecure', t: 'Chống chụp màn hình (FLAG_SECURE)', d: 'Ngăn screenshot & quay video màn hình app' },
+        { k: 'rootDetect', t: 'Kiểm tra toàn vẹn thiết bị', d: 'Phát hiện máy Root / trình giả lập không an toàn' }
+      ];
+      const uxRows = [
+        { k: 'pullToRefresh', t: 'Kéo để làm mới (SwipeRefresh)', d: 'Vuốt xuống để tải lại trang web' },
+        { k: 'hardwareBack', t: 'Nút quay lại thông minh', d: 'Tự động lùi lịch sử WebView trước khi thoát app' },
+        { k: 'fileDownload', t: 'Trình tải xuống gốc', d: 'Tích hợp Android DownloadManager' },
+        { k: 'offlineCache', t: 'Bộ nhớ đệm ngoại tuyến', d: 'Lưu cache chạy mượt khi mạng chập chờn' },
+        { k: 'hapticFeedback', t: 'Phản hồi rung Haptic', d: 'Rung nhẹ khi gọi từ HaleoSDK.vibrate()' }
+      ];
+
+      return `
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-lg font-bold tracking-tight">Bảo mật &amp; Toàn vẹn</h2>
+          </div>
+          <div class="divide-y divide-white/5">
+            ${secRows.map(r => `
+              <div class="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-sm font-semibold">${r.t}</div>
+                  <div class="text-xs text-slate-400">${r.d}</div>
+                </div>
+                ${toggleHtml(r.k, state[r.k])}
+              </div>
+            `).join('')}
+          </div>
+          ${state.pinLock ? `
+            <div class="pt-2 flex items-center gap-3">
+              <label class="text-xs font-semibold text-slate-400">Mã PIN mặc định (4 số):</label>
+              <input id="inpPinCode" maxlength="4" value="${esc(state.pinCode)}"
+                class="w-28 rounded-xl bg-black/30 border border-violet-500/40 px-3 py-1.5 text-center text-sm font-mono tracking-[0.35em]" />
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-lg font-bold tracking-tight">Tối ưu Android WebView</h2>
+          </div>
+          <div class="divide-y divide-white/5">
+            ${uxRows.map(r => `
+              <div class="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-sm font-semibold">${r.t}</div>
+                  <div class="text-xs text-slate-400">${r.d}</div>
+                </div>
+                ${toggleHtml(r.k, state[r.k])}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="section-bar"></span>
+              <h2 class="text-base font-bold">Cầu nối JavaScript → Android SDK</h2>
+            </div>
+            <button id="btnCopySnippet" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10">Sao chép</button>
+          </div>
+          <pre class="code-area rounded-xl bg-[#0a0a12] border border-white/10 p-3.5 text-xs font-mono text-cyan-200 overflow-x-auto">// Gọi trực tiếp từ mã HTML/JS của bạn:
+HaleoSDK.vibrate(40);
+HaleoSDK.authenticateBiometric('onAuth', 'Xác thực', 'Mở khóa ứng dụng');
+HaleoSDK.setAppIcon('dark');
+HaleoSDK.composeSms('0900000000', 'Xin chào!');</pre>
+        </div>
+      `;
+    }
+
+    function renderStep4() {
+      return `
+        ${PERMISSION_DEFS.map(g => `
+          <div class="panel rounded-2xl p-4 sm:p-6 space-y-3">
+            <div class="flex items-center gap-2.5">
+              <span class="section-bar"></span>
+              <h2 class="text-base font-bold">${g.group}</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${g.items.map(it => {
+                const on = !!state.perms[it.key];
+                return `
+                  <button data-perm="${it.key}" class="perm-card ${on ? 'active' : ''} rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 flex items-center gap-3 text-left">
+                    <div class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 border ${on ? 'bg-violet-600 border-violet-400 text-white' : 'border-white/25'}">
+                      ${on ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-semibold">${it.label}</span>
+                        ${it.badge ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">${it.badge}</span>` : ''}
+                      </div>
+                      <div class="text-[10px] font-mono text-slate-500 truncate">${it.android}</div>
+                      ${it.warn ? `<div class="text-[10px] text-amber-300 mt-0.5">${it.warn}</div>` : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="section-bar"></span>
+            <h2 class="text-base font-bold">Chạy nền (Foreground Service)</h2>
+          </div>
+
+          <button data-bg="bgEnabled" class="perm-card ${state.bgEnabled?'active':''} w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3 text-left">
+            <div class="w-5 h-5 rounded-md flex items-center justify-center border ${state.bgEnabled ? 'bg-violet-600 border-violet-400 text-white' : 'border-white/25'}">
+              ${state.bgEnabled ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </div>
+            <span class="text-sm font-semibold">Tiếp tục chạy nền</span>
+          </button>
+
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold text-slate-400">Loại dịch vụ</span>
+            <select id="inpBgServiceType" class="rounded-xl bg-black/30 border border-white/10 px-3 py-2 text-xs font-medium">
+              <option value="specialUse" ${state.bgServiceType==='specialUse'?'selected':''}>Mục đích đặc biệt (specialUse)</option>
+              <option value="dataSync" ${state.bgServiceType==='dataSync'?'selected':''}>Đồng bộ dữ liệu (dataSync)</option>
+              <option value="location" ${state.bgServiceType==='location'?'selected':''}>Vị trí (location)</option>
+              <option value="mediaPlayback" ${state.bgServiceType==='mediaPlayback'?'selected':''}>Phát đa phương tiện (mediaPlayback)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${[
+              { k: 'bgLocation', l: 'Vị trí khi chạy nền' },
+              { k: 'bgGeofence', l: 'Vùng địa lý (geofence)' },
+              { k: 'bgBootStart', l: 'Tự khởi động lại sau khi mở máy' },
+              { k: 'bgRunWhenClosed', l: 'Chạy mã trang khi ứng dụng đóng' },
+              { k: 'bgIgnoreBattery', l: 'Yêu cầu bỏ qua tối ưu hóa pin' }
+            ].map(it => `
+              <button data-bg="${it.k}" class="perm-card ${state[it.k]?'active':''} rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 flex items-center gap-3 text-left">
+                <div class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 border ${state[it.k] ? 'bg-violet-600 border-violet-400 text-white' : 'border-white/25'}">
+                  ${state[it.k] ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                </div>
+                <span class="text-xs font-semibold">${it.l}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep5() {
+      const code = getActiveCode();
+      const secScore = [state.pinLock, state.antiCopy, state.crashReport, state.flagSecure, state.rootDetect, state.perms.biometric].filter(Boolean).length;
+      const secPct = Math.round((secScore / 6) * 100);
+      return `
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-xl border border-white/15 flex items-center justify-center text-3xl flex-shrink-0" style="${iconBgStyle()}">
+                ${iconInnerHtml()}
+              </div>
+              <div>
+                <h2 class="text-xl font-extrabold tracking-tight">${esc(state.appName)}</h2>
+                <p class="text-xs font-mono text-cyan-300 mt-0.5">${esc(state.packageName)} • v${esc(state.versionName)} (${state.versionCode})</p>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/20 text-violet-200 border border-violet-400/25">API ${state.minSdk} → ${state.targetSdk}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">${activePermCount()} quyền</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Bảo mật ${secPct}%</span>
+                </div>
+              </div>
+            </div>
+            <button id="btnBuildApk" class="px-5 py-3 rounded-xl font-bold text-sm text-white btn-primary flex items-center justify-center gap-2 flex-shrink-0" ${state.isBuilding ? 'disabled' : ''}>
+              <i data-lucide="${state.isBuilding ? 'loader-2' : 'rocket'}" class="w-4 h-4 ${state.isBuilding ? 'spin-slow' : ''}"></i>
+              <span>${state.isBuilding ? 'Đang đóng gói...' : 'BUILD APK & XUẤT SDK'}</span>
+            </button>
+          </div>
+
+          <!-- Build Pipeline Terminal -->
+          ${(state.isBuilding || state.buildLogs.length > 0 || state.buildDone) ? `
+            <div class="rounded-xl bg-[#07070d] border border-white/10 overflow-hidden">
+              <div class="px-3.5 py-2 bg-white/5 border-b border-white/10 flex items-center justify-between text-[11px] font-mono">
+                <span class="text-slate-300">HALEO Gradle Pipeline • SDK ${state.targetSdk}</span>
+                <span class="${state.buildDone ? 'text-emerald-400' : 'text-cyan-300'} font-bold">${state.buildProgress}%</span>
+              </div>
+              <div class="h-1.5 bg-white/5">
+                <div class="h-full bg-gradient-to-r from-violet-500 via-indigo-400 to-cyan-400 transition-all duration-300" style="width:${state.buildProgress}%"></div>
+              </div>
+              <pre id="buildTerminal" class="code-area p-3.5 text-[11px] font-mono leading-relaxed text-emerald-300 max-h-44 overflow-y-auto">${state.buildLogs.map(esc).join('\n')}</pre>
+            </div>
+          ` : ''}
+
+          <!-- Export Action Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button id="btnDownloadZip" class="px-4 py-3 rounded-xl font-bold text-xs bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 flex items-center justify-center gap-2 transition">
+              <i data-lucide="package" class="w-4 h-4"></i> Tải Android SDK (.ZIP)
+            </button>
+            <button id="btnDownloadJson5" class="px-4 py-3 rounded-xl font-semibold text-xs bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center gap-2 transition">
+              <i data-lucide="file-json" class="w-4 h-4 text-violet-400"></i> Tải haleo.config.json
+            </button>
+            <button id="btnCopyWorkflow" class="px-4 py-3 rounded-xl font-semibold text-xs bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center gap-2 transition">
+              <i data-lucide="git-branch" class="w-4 h-4 text-cyan-400"></i> Copy CI Build APK
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Gói <strong>.ZIP</strong> chứa mã nguồn dự án Android Studio hoàn chỉnh (Kotlin, Gradle 8.7, <code>AndroidManifest.xml</code>, <code>MainActivity.kt</code>, <code>HaleoBridge.kt</code>, <code>assets/index.html</code> và workflow GitHub Actions). Mở bằng Android Studio hoặc đẩy lên GitHub để xuất file <code>.apk</code> ký số thực tế.
+          </p>
+        </div>
+
+        <!-- LIVE SDK CODE VIEWER -->
+        <div class="panel rounded-2xl p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { id: 'manifest', l: 'AndroidManifest.xml' },
+                { id: 'main', l: 'MainActivity.kt' },
+                { id: 'bridge', l: 'HaleoBridge.kt' },
+                { id: 'gradle', l: 'build.gradle.kts' },
+                { id: 'ci', l: 'build-apk.yml' }
+              ].map(t => `
+                <button data-code-tab="${t.id}" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition ${state.codeTab===t.id ? 'bg-violet-600 border-violet-400 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}">${t.l}</button>
+              `).join('')}
+            </div>
+            <button id="btnCopyActiveCode" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Sao chép mã
+            </button>
+          </div>
+          <pre class="code-area rounded-xl bg-[#07070d] border border-white/10 p-4 text-[11px] font-mono leading-relaxed text-indigo-100 max-h-[380px] overflow-auto">${esc(code)}</pre>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // LIVE PREVIEW UPDATER
+    // =========================================================================
+    function updatePreview() {
+      const frame = document.getElementById('phoneFrame');
+      frame.classList.toggle('landscape', state.orientation === 'landscape');
+
+      document.getElementById('pvStatusBar').style.background = state.statusBarColor;
+      const topBar = document.getElementById('pvTopBar');
+      topBar.classList.toggle('hidden', !state.showTopBar);
+      document.getElementById('pvTopBarTitle').textContent = state.topBarTitle || state.appName || 'HALEO App';
+
+      const iframe = document.getElementById('pvIframe');
+      if (state.mode === 'url' || state.mode === 'live') {
+        iframe.srcdoc = `<div style="font-family:system-ui;padding:24px;background:#0f172a;color:#f8fafc;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px">
+          <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#6c5ce7,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:24px">🌐</div>
+          <div style="font-weight:700;font-size:15px">Chế độ URL / Live Dev</div>
+          <div style="font-size:12px;color:#67e8f9;word-break:break-all">${esc(state.url)}</div>
+          <div style="font-size:11px;color:#94a3b8;max-width:220px">WebView Android sẽ tải trực tiếp địa chỉ này khi cài APK.</div>
+        </div>`;
+      } else {
+        iframe.srcdoc = state.htmlCode || DEFAULT_HTML;
+      }
+
+      document.getElementById('pvApiLabel').textContent = `${state.minSdk} → ${state.targetSdk}`;
+      document.getElementById('pvPermCount').textContent = activePermCount();
+      document.getElementById('pvSizeEst').textContent = estApkSize();
+
+      // Splash visuals
+      const spBg = document.getElementById('pvSplashBg');
+      if (state.splashType === 'image' && state.splashImageUrl) {
+        spBg.style.background = `url(${state.splashImageUrl}) center/cover no-repeat`;
+      } else {
+        spBg.style.background = state.dark ? state.splashBgDark : state.splashBgLight;
+      }
+      const spIcon = document.getElementById('pvSplashIcon');
+      spIcon.setAttribute('style', iconBgStyle());
+      spIcon.innerHTML = iconInnerHtml();
+
+      const spNameWrap = document.getElementById('pvSplashNameWrap');
+      spNameWrap.className = `w-full flex ${state.splashNamePos === 'left' ? 'justify-start' : state.splashNamePos === 'right' ? 'justify-end' : 'justify-center'}`;
+      const spName = document.getElementById('pvSplashName');
+      spName.textContent = state.appName || 'HALEO App';
+      spName.style.color = state.splashTextColor;
+
+      const spLoader = document.getElementById('pvSplashLoader');
+      if (state.splashLoader === 'spinner_text') {
+        spLoader.innerHTML = `<div class="w-6 h-6 rounded-full border-2 border-violet-500/30 border-t-cyan-400 spin-slow"></div><span class="text-[10px] text-slate-300">Đang tải...</span>`;
+      } else if (state.splashLoader === 'bar') {
+        spLoader.innerHTML = `<div class="w-28 h-1.5 rounded-full bg-white/15 overflow-hidden"><div class="h-full w-2/3 bg-gradient-to-r from-violet-500 to-cyan-400 pulse-soft"></div></div>`;
+      } else if (state.splashLoader === 'pulse') {
+        spLoader.innerHTML = `<span class="text-[10px] tracking-widest uppercase text-cyan-300 pulse-soft">Đang khởi động</span>`;
+      } else {
+        spLoader.innerHTML = '';
+      }
+    }
+
+    let splashTimer = null;
+    function replaySplash() {
+      const sp = document.getElementById('pvSplash');
+      clearTimeout(splashTimer);
+      sp.style.opacity = '1';
+      sp.classList.remove('hidden');
+      splashTimer = setTimeout(() => {
+        if (state.splashFadeOut) {
+          sp.style.opacity = '0';
+          setTimeout(() => sp.classList.add('hidden'), 450);
+        } else {
+          sp.classList.add('hidden');
+        }
+      }, 1700);
+    }
+
+    // PIN Test Logic
+    let enteredPin = '';
+    function renderPinPad() {
+      const dots = document.getElementById('pvPinDots');
+      dots.innerHTML = [0,1,2,3].map(i => `<div class="w-3 h-3 rounded-full border border-violet-400 ${i < enteredPin.length ? 'bg-cyan-400 border-cyan-300' : ''}"></div>`).join('');
+      const pad = document.getElementById('pvPinPad');
+      const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+      pad.innerHTML = keys.map(k => k ? `<button data-pk="${k}" class="h-10 rounded-xl bg-white/10 hover:bg-violet-600/50 text-sm font-bold transition">${k}</button>` : `<div></div>`).join('');
+      pad.querySelectorAll('[data-pk]').forEach(b => {
+        b.addEventListener('click', () => {
+          const val = b.dataset.pk;
+          if (val === '⌫') enteredPin = enteredPin.slice(0, -1);
+          else if (enteredPin.length < 4) enteredPin += val;
+          document.getElementById('pvPinMsg').textContent = '';
+          if (enteredPin.length === 4) {
+            if (enteredPin === (state.pinCode || '1234')) {
+              showToast('Mở khóa PIN thành công!', 'success');
+              enteredPin = '';
+              document.getElementById('pvPin').classList.add('hidden');
+            } else {
+              document.getElementById('pvPinMsg').textContent = 'Sai mã PIN (thử ' + (state.pinCode || '1234') + ')';
+              enteredPin = '';
+            }
+          }
+          renderPinPad();
+        });
+      });
+    }
+
+    // =========================================================================
+    // BUILD & ZIP EXPORT
+    // =========================================================================
+    let buildInterval = null;
+    function runBuildSimulation() {
+      if (state.isBuilding) return;
+      clearInterval(buildInterval);
+      state.isBuilding = true;
+      state.buildDone = false;
+      state.buildProgress = 0;
+      state.buildLogs = [`> Khởi chạy HALEO Build Engine v3.5 cho ${state.appName}...`];
+      renderStepContent();
+
+      const steps = [
+        [15, `> [SDK] Kiểm tra API ${state.minSdk} → ${state.targetSdk} (AGP 8.7.0)...`],
+        [32, `> [aapt2] Biên dịch tài nguyên & adaptive icon (${state.iconMode})...`],
+        [52, `> [Manifest] Hợp nhất ${activePermCount()} quyền Android & service ${state.bgServiceType}...`],
+        [70, `> [kotlinc] Biên dịch MainActivity.kt & HaleoBridge.kt...`],
+        [86, `> [R8/D8] Tối ưu hóa DEX & nén gói WebView assets...`],
+        [100, `✓ HOÀN TẤT! Gói Android SDK đã sẵn sàng xuất ZIP (${estApkSize()}).`]
+      ];
+      let idx = 0;
+      buildInterval = setInterval(() => {
+        if (idx >= steps.length) {
+          clearInterval(buildInterval);
+          state.isBuilding = false;
+          state.buildDone = true;
+          showToast('Build hoàn tất! Nhấn tải Android SDK (.ZIP)', 'success');
+          renderAll();
+          return;
+        }
+        state.buildProgress = steps[idx][0];
+        state.buildLogs.push(steps[idx][1]);
+        idx++;
+        const bar = document.querySelector('#stepContainer .bg-gradient-to-r');
+        const term = document.getElementById('buildTerminal');
+        if (term) {
+          term.textContent = state.buildLogs.join('\n');
+          term.scrollTop = term.scrollHeight;
+        }
+        if (bar) bar.style.width = state.buildProgress + '%';
+        const pct = bar?.parentElement?.previousElementSibling?.lastElementChild;
+        if (pct) pct.textContent = state.buildProgress + '%';
+      }, 420);
+    }
+
+    async function exportAndroidZip() {
+      if (typeof JSZip === 'undefined') {
+        showToast('Thư viện nén ZIP chưa sẵn sàng', 'error');
+        return;
+      }
+      try {
+        const zip = new JSZip();
+        const pkgPath = state.packageName.replace(/\./g, '/');
+        zip.file('settings.gradle.kts', `rootProject.name = "${state.appName}"\ninclude(":app")\n`);
+        zip.file('build.gradle.kts', `plugins {\n    id("com.android.application") version "8.7.0" apply false\n    id("org.jetbrains.kotlin.android") version "2.0.21" apply false\n}\n`);
+        zip.file('app/build.gradle.kts', generateGradleKts());
+        zip.file('app/src/main/AndroidManifest.xml', generateManifest());
+        zip.file(`app/src/main/java/${pkgPath}/MainActivity.kt`, generateMainActivityKt());
+        zip.file(`app/src/main/java/${pkgPath}/bridge/HaleoBridge.kt`, generateBridgeKt());
+        zip.file('app/src/main/assets/index.html', state.htmlCode || DEFAULT_HTML);
+        zip.file('app/src/main/res/values/strings.xml', `<resources>\n    <string name="app_name">${esc(state.appName)}</string>\n</resources>\n`);
+        zip.file('.github/workflows/build-apk.yml', generateWorkflowYml());
+        zip.file('haleo.config.json', JSON.stringify(state, null, 2));
+        zip.file('README.md', `# ${state.appName}\n\nĐược tạo bởi **HALEO STUDIO**.\n- Application ID: \`${state.packageName}\`\n- minSdk: ${state.minSdk} | targetSdk: ${state.targetSdk}\n\n## Cách xuất APK\n1. Mở thư mục này bằng **Android Studio** và chạy \`Build > Build Bundle(s) / APK(s) > Build APK(s)\`.\n2. Hoặc đẩy lên GitHub để Actions tự động build file \`.apk\` từ \`.github/workflows/build-apk.yml\`.\n`);
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        const slug = (state.appName || 'haleo-app').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        a.download = `${slug}-android-sdk.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Đã xuất gói Android SDK (.ZIP)!', 'success');
+      } catch (e) {
+        showToast('Lỗi khi nén ZIP: ' + e.message, 'error');
+      }
+    }
+
+    function exportConfigJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'haleo.config.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('Đã tải haleo.config.json!', 'success');
+    }
+
+    // =========================================================================
+    // RENDER & BIND EVENTS
+    // =========================================================================
+    function bindStepEvents() {
+      const c = document.getElementById('stepContainer');
+
+      // Toggles
+      c.querySelectorAll('[data-toggle]').forEach(el => {
+        el.addEventListener('click', () => {
+          const key = el.dataset.toggle;
+          state[key] = !state[key];
+          persist();
+          renderAll();
+        });
+      });
+
+      // Step 1 bindings
+      c.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+        state.mode = b.dataset.mode; persist(); renderAll();
+      }));
+      c.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => {
+        state.htmlCode = STARTER_TEMPLATES[b.dataset.tpl]; persist(); renderAll();
+        showToast('Đã nạp mẫu ' + b.textContent, 'success');
+      }));
+      const inpHtml = document.getElementById('inpHtmlCode');
+      if (inpHtml) inpHtml.addEventListener('input', () => { state.htmlCode = inpHtml.value; persist(); updatePreview(); });
+      const inpUrl = document.getElementById('inpUrl');
+      if (inpUrl) inpUrl.addEventListener('input', () => { state.url = inpUrl.value; persist(); updatePreview(); });
+      const inpAppName = document.getElementById('inpAppName');
+      if (inpAppName) inpAppName.addEventListener('input', () => {
+        state.appName = inpAppName.value;
+        state.topBarTitle = inpAppName.value || 'HALEO App';
+        persist(); updatePreview();
+      });
+      const inpHtmlFile = document.getElementById('inpHtmlFile');
+      if (inpHtmlFile) inpHtmlFile.addEventListener('change', (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        state.uploadedFileName = file.name;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string' && !file.name.endsWith('.zip')) state.htmlCode = reader.result;
+          persist(); renderAll(); showToast('Đã tải tệp: ' + file.name, 'success');
+        };
+        if (file.name.endsWith('.zip')) { persist(); renderAll(); showToast('Đã nhận gói ZIP: ' + file.name, 'success'); }
+        else reader.readAsText(file);
+      });
+      const btnCopyHtml = document.getElementById('btnCopyHtml');
+      if (btnCopyHtml) btnCopyHtml.addEventListener('click', () => copyText(state.htmlCode, 'Đã sao chép mã HTML!'));
+      const btnDownloadHtml = document.getElementById('btnDownloadHtml');
+      if (btnDownloadHtml) btnDownloadHtml.addEventListener('click', () => {
+        const blob = new Blob([state.htmlCode], { type: 'text/html' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'index.html';
+        document.body.appendChild(a); a.click(); a.remove(); showToast('Đã lưu index.html!', 'success');
+      });
+
+      c.querySelectorAll('[data-icon-mode]').forEach(b => b.addEventListener('click', () => {
+        state.iconMode = b.dataset.iconMode; persist(); renderAll();
+      }));
+      c.querySelectorAll('[data-emoji]').forEach(b => b.addEventListener('click', () => {
+        state.iconEmoji = b.dataset.emoji; persist(); renderAll();
+      }));
+      const inpIconFile = document.getElementById('inpIconFile');
+      if (inpIconFile) inpIconFile.addEventListener('change', (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = () => { state.iconDataUrl = r.result; persist(); renderAll(); showToast('Đã cập nhật biểu tượng!', 'success'); };
+        r.readAsDataURL(file);
+      });
+      c.querySelectorAll('[data-bg-mode]').forEach(b => b.addEventListener('click', () => {
+        state.iconBgMode = b.dataset.bgMode; persist(); renderAll();
+      }));
+      const inpIconBgColor = document.getElementById('inpIconBgColor');
+      if (inpIconBgColor) inpIconBgColor.addEventListener('input', () => { state.iconBgColor = inpIconBgColor.value; persist(); renderAll(); });
+      const btnAddAltIcon = document.getElementById('btnAddAltIcon');
+      if (btnAddAltIcon) btnAddAltIcon.addEventListener('click', () => {
+        if (state.altIcons.length >= 4) return showToast('Tối đa 4 biểu tượng thay thế', 'error');
+        const names = ['dark', 'gold', 'neon', 'fest'];
+        state.altIcons.push(names[state.altIcons.length] || `alt_${state.altIcons.length+1}`);
+        persist(); renderAll();
+      });
+      c.querySelectorAll('[data-del-alt]').forEach(b => b.addEventListener('click', () => {
+        state.altIcons.splice(Number(b.dataset.delAlt), 1); persist(); renderAll();
+      }));
+
+      const inpPackage = document.getElementById('inpPackage');
+      if (inpPackage) inpPackage.addEventListener('input', () => { state.packageName = inpPackage.value; persist(); });
+      const inpVersion = document.getElementById('inpVersion');
+      if (inpVersion) inpVersion.addEventListener('input', () => { state.versionName = inpVersion.value; persist(); });
+      const inpVersionCode = document.getElementById('inpVersionCode');
+      if (inpVersionCode) inpVersionCode.addEventListener('input', () => { state.versionCode = Number(inpVersionCode.value) || 1; persist(); });
+      const inpMinSdk = document.getElementById('inpMinSdk');
+      if (inpMinSdk) inpMinSdk.addEventListener('change', () => { state.minSdk = Number(inpMinSdk.value); persist(); updatePreview(); });
+
+      // Step 2 bindings
+      c.querySelectorAll('[data-splash-pos]').forEach(b => b.addEventListener('click', () => { state.splashNamePos = b.dataset.splashPos; persist(); renderAll(); }));
+      c.querySelectorAll('[data-splash-type]').forEach(b => b.addEventListener('click', () => { state.splashType = b.dataset.splashType; persist(); renderAll(); }));
+      const inpSTCol = document.getElementById('inpSplashTextColor');
+      const inpSTHex = document.getElementById('inpSplashTextHex');
+      if (inpSTCol) inpSTCol.addEventListener('input', () => { state.splashTextColor = inpSTCol.value; if (inpSTHex) inpSTHex.value = inpSTCol.value; persist(); updatePreview(); });
+      if (inpSTHex) inpSTHex.addEventListener('input', () => { if (/^#[0-9a-f]{6}$/i.test(inpSTHex.value)) { state.splashTextColor = inpSTHex.value; if (inpSTCol) inpSTCol.value = inpSTHex.value; persist(); updatePreview(); } });
+      const inpSL = document.getElementById('inpSplashLight');
+      if (inpSL) inpSL.addEventListener('input', () => { state.splashBgLight = inpSL.value; persist(); updatePreview(); });
+      const inpSD = document.getElementById('inpSplashDark');
+      if (inpSD) inpSD.addEventListener('input', () => { state.splashBgDark = inpSD.value; persist(); updatePreview(); });
+      const inpSImg = document.getElementById('inpSplashImg');
+      if (inpSImg) inpSImg.addEventListener('change', e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { state.splashImageUrl = r.result; persist(); updatePreview(); showToast('Đã cập nhật ảnh Splash', 'success'); }; r.readAsDataURL(f);
+      });
+      const inpSVid = document.getElementById('inpSplashVideo');
+      if (inpSVid) inpSVid.addEventListener('change', e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        state.splashVideoName = f.name; persist(); renderAll(); showToast('Đã chọn video: ' + f.name, 'success');
+      });
+      const inpLoader = document.getElementById('inpSplashLoader');
+      if (inpLoader) inpLoader.addEventListener('change', () => { state.splashLoader = inpLoader.value; persist(); updatePreview(); });
+      c.querySelectorAll('[data-orient]').forEach(b => b.addEventListener('click', () => { state.orientation = b.dataset.orient; persist(); renderAll(); }));
+      c.querySelectorAll('[data-extlink]').forEach(b => b.addEventListener('click', () => { state.externalLinks = b.dataset.extlink; persist(); renderAll(); }));
+      const inpTBT = document.getElementById('inpTopBarTitle');
+      if (inpTBT) inpTBT.addEventListener('input', () => { state.topBarTitle = inpTBT.value; persist(); updatePreview(); });
+      const inpSC = document.getElementById('inpStatusColor');
+      if (inpSC) inpSC.addEventListener('input', () => { state.statusBarColor = inpSC.value; persist(); updatePreview(); renderStepContent(); });
+
+      // Step 3 bindings
+      const inpPinCode = document.getElementById('inpPinCode');
+      if (inpPinCode) inpPinCode.addEventListener('input', () => { state.pinCode = inpPinCode.value.replace(/\D/g, '').slice(0, 4); persist(); });
+      const btnCopySnippet = document.getElementById('btnCopySnippet');
+      if (btnCopySnippet) btnCopySnippet.addEventListener('click', () => copyText(`HaleoSDK.vibrate(40);\nHaleoSDK.authenticateBiometric('onAuth', 'Xác thực', 'Mở khóa ứng dụng');\nHaleoSDK.setAppIcon('dark');`, 'Đã sao chép code Bridge!'));
+
+      // Step 4 bindings
+      c.querySelectorAll('[data-perm]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.perm; state.perms[k] = !state.perms[k]; persist(); renderAll();
+      }));
+      c.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.bg; state[k] = !state[k]; persist(); renderAll();
+      }));
+      const inpBgType = document.getElementById('inpBgServiceType');
+      if (inpBgType) inpBgType.addEventListener('change', () => { state.bgServiceType = inpBgType.value; persist(); });
+
+      // Step 5 bindings
+      c.querySelectorAll('[data-code-tab]').forEach(b => b.addEventListener('click', () => {
+        state.codeTab = b.dataset.codeTab; renderStepContent();
+      }));
+      const btnCopyActive = document.getElementById('btnCopyActiveCode');
+      if (btnCopyActive) btnCopyActive.addEventListener('click', () => copyText(getActiveCode(), 'Đã sao chép mã nguồn!'));
+      const btnBuild = document.getElementById('btnBuildApk');
+      if (btnBuild) btnBuild.addEventListener('click', runBuildSimulation);
+      const btnZip = document.getElementById('btnDownloadZip');
+      if (btnZip) btnZip.addEventListener('click', exportAndroidZip);
+      const btnJson5 = document.getElementById('btnDownloadJson5');
+      if (btnJson5) btnJson5.addEventListener('click', exportConfigJson);
+      const btnCopyWF = document.getElementById('btnCopyWorkflow');
+      if (btnCopyWF) btnCopyWF.addEventListener('click', () => copyText(generateWorkflowYml(), 'Đã copy GitHub Actions YAML!'));
+    }
+
+    function renderStepContent() {
+      const container = document.getElementById('stepContainer');
+      if (state.step === 1) container.innerHTML = renderStep1();
+      else if (state.step === 2) container.innerHTML = renderStep2();
+      else if (state.step === 3) container.innerHTML = renderStep3();
+      else if (state.step === 4) container.innerHTML = renderStep4();
+      else container.innerHTML = renderStep5();
+      bindStepEvents();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.getElementById('themeIcon').setAttribute('data-lucide', state.dark ? 'sun' : 'moon');
+      renderStepper();
+      renderStepContent();
+      updatePreview();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Global Controls
+    document.getElementById('btnPrev').addEventListener('click', () => { if (state.step > 1) { state.step--; renderAll(); } });
+    document.getElementById('btnNext').addEventListener('click', () => {
+      if (state.step < 5) { state.step++; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else if (state.buildDone) exportAndroidZip();
+      else runBuildSimulation();
+    });
+    document.getElementById('btnTheme').addEventListener('click', () => { state.dark = !state.dark; persist(); renderAll(); });
+    document.getElementById('btnReplaySplash').addEventListener('click', replaySplash);
+    document.getElementById('btnTogglePinTest').addEventListener('click', () => {
+      enteredPin = '';
+      renderPinPad();
+      document.getElementById('pvPin').classList.toggle('hidden');
+    });
+    document.getElementById('btnClosePinTest').addEventListener('click', () => document.getElementById('pvPin').classList.add('hidden'));
+    document.getElementById('btnExportCfg').addEventListener('click', exportConfigJson);
+    document.getElementById('btnImportCfg').addEventListener('click', () => document.getElementById('inputImportCfg').click());
+    document.getElementById('inputImportCfg').addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const obj = JSON.parse(r.result);
+          Object.assign(state, obj, { isBuilding: false, buildLogs: [] });
+          persist(); renderAll(); showToast('Đã nhập cấu hình dự án!', 'success');
+        } catch (err) { showToast('Tệp JSON không hợp lệ', 'error'); }
+      };
+      r.readAsText(f);
+    });
+
+    // Mobile Preview Modal handling
+    const phoneFrameEl = document.getElementById('phoneFrame');
+    const desktopParent = phoneFrameEl.parentElement;
+    document.getElementById('btnRunPreview').addEventListener('click', () => {
+      if (window.innerWidth < 1024) {
+        document.getElementById('mobilePreviewSlot').appendChild(phoneFrameEl);
+        document.getElementById('mobilePreviewModal').classList.remove('hidden');
+        updatePreview();
+        replaySplash();
+      } else {
+        replaySplash();
+      }
+    });
+    document.getElementById('btnCloseMobilePreview').addEventListener('click', () => {
+      document.getElementById('mobilePreviewModal').classList.add('hidden');
+      desktopParent.insertBefore(phoneFrameEl, desktopParent.lastElementChild);
+    });
+
+    // Initial render
+    renderAll();
+    renderPinPad();
+  </script>
+</body>
+</html>
