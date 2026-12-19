@@ -4,6 +4,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +26,10 @@ jobs:
         with:
           name: HALEO_STUDIO_-apk
           path: app/build/outputs/apk/**/*.apk
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_FILE=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          cp "$APK_FILE" HALEO_STUDIO_.apk
+          gh release create "build-$GITHUB_RUN_NUMBER" "HALEO_STUDIO_.apk" --repo "$GITHUB_REPOSITORY" --title "HALEO build $GITHUB_RUN_NUMBER" --notes "Commit $GITHUB_SHA"
