@@ -1,0 +1,59 @@
+{
+  "schema": "haleo-runtime-v1",
+  "appName": "HALEO STUDIO ",
+  "packageName": "com.haleo.myapp",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minSdk": 24,
+  "targetSdk": 35,
+  "mode": "html",
+  "entry": "file:///android_asset/www/index.html",
+  "ui": {
+    "orientation": "auto",
+    "externalLinks": "in_app",
+    "showTopBar": true,
+    "topBarTitle": "HALEO STUDIO ",
+    "statusBarColor": "#0f0f1a"
+  },
+  "splash": {
+    "enabled": true,
+    "type": "video",
+    "namePosition": "center",
+    "textColor": "#FFFFFF",
+    "bgLight": "#ffffff",
+    "bgDark": "#12121f",
+    "skipVideo": true,
+    "fadeOut": true,
+    "loader": "spinner_text"
+  },
+  "security": {
+    "pinLock": true,
+    "pinCode": "1234",
+    "antiCopy": true,
+    "crashReport": true,
+    "flagSecure": false,
+    "rootDetect": false
+  },
+  "features": {
+    "pullToRefresh": true,
+    "hardwareBack": true,
+    "fileDownload": true,
+    "offlineCache": true,
+    "hapticFeedback": true,
+    "adblockEnabled": true
+  },
+  "permissions": {
+    "notifications": true,
+    "biometric": true
+  },
+  "background": {
+    "enabled": true,
+    "serviceType": "specialUse",
+    "location": false,
+    "geofence": false,
+    "bootStart": false,
+    "runWhenClosed": true,
+    "ignoreBattery": true
+  },
+  "altIcons": []
+}
