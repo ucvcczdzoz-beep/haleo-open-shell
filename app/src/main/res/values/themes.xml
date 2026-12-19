@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.HaleoApp" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/Theme.HaleoApp.Main</item>
+    </style>
+    <style name="Theme.HaleoApp.Main" parent="Theme.AppCompat.DayNight.NoActionBar" />
+</resources>
